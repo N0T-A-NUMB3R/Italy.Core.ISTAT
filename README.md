@@ -1,30 +1,29 @@
 # Italy.Core.ISTAT
 
-> Estensione di [Italy.Core](https://github.com/N0T-A-NUMB3R/Italy.Core) per i dati statistici ufficiali ISTAT.
-
 [![NuGet](https://img.shields.io/nuget/v/Italy.Core.ISTAT)](https://www.nuget.org/packages/Italy.Core.ISTAT)
 [![.NET](https://img.shields.io/badge/.NET-8.0%20%7C%20Framework%204.8-blueviolet)](https://dotnet.microsoft.com)
 [![Licenza](https://img.shields.io/badge/licenza-MIT-green)](LICENSE)
 
+> Spinoff di [Italy.Core](https://github.com/N0T-A-NUMB3R/Italy.Core) — statistiche ufficiali ISTAT in tempo reale.
+
 ---
 
-## Panoramica
+## Cos'è
 
-**Italy.Core.ISTAT** aggiunge a Italy.Core l'accesso in tempo reale ai dati statistici
-ufficiali dell'Istituto Nazionale di Statistica tramite l'**API SDMX pubblica**.
+**Italy.Core.ISTAT** è un pacchetto autonomo che aggiunge l'accesso live ai dati dell'Istituto Nazionale di Statistica tramite l'**API SDMX pubblica**.
 
 > **Nessuna API key richiesta.** L'API ISTAT è completamente pubblica e gratuita.
-> Fonte: `sdmx.istat.it/SDMXWS/rest/` (standard SDMX 2.1, formato JSON).
+> Fonte: `sdmx.istat.it/SDMXWS/rest/` — standard SDMX 2.1, formato JSON.
 
-A differenza di Italy.Core — che usa dati embedded in SQLite — questo modulo
-esegue **chiamate HTTP** verso i server ISTAT per garantire dati sempre aggiornati.
-Per questo motivo è un pacchetto separato: chi non ha bisogno di dati in tempo reale
-non porta il peso della dipendenza HTTP.
+La differenza rispetto a Italy.Core:
 
-```
-Italy.Core              ←  dati embedded (7.800 comuni, province, CF, IBAN...)
-    └── Italy.Core.ISTAT  ←  dati live via API SDMX (popolazione, inflazione, PIL...)
-```
+| | Italy.Core | Italy.Core.ISTAT |
+|---|---|---|
+| **Dati** | Embedded SQLite | Live via HTTP |
+| **Aggiornamento** | Con ogni release NuGet | Ogni chiamata API |
+| **Offline** | Sempre disponibile | Richiede connessione |
+| **Latenza** | Zero (in-process) | ~200–500ms per chiamata |
+| **Dipendenze** | Solo `Microsoft.Data.Sqlite` | `Microsoft.Extensions.Http` |
 
 ---
 
@@ -44,14 +43,13 @@ Richiede `Italy.Core` come dipendenza (installata automaticamente da NuGet).
 var atlante = new Atlante();
 var istat   = new ServiziISTAT(atlante.Comuni);
 
-// Popolazione di Milano per codice ISTAT
+// Popolazione di Milano
 var pop = await istat.GetPopolazioneAsync("015146");
-Console.WriteLine(pop.Totale);    // 1.352.000
-Console.WriteLine(pop.Maschi);    // 641.000
-Console.WriteLine(pop.Anno);      // 2023
+Console.WriteLine(pop.Totale);  // 1.352.000
+Console.WriteLine(pop.Anno);    // 2023
 
-// Oppure direttamente da codice Belfiore (Italy.Core lo risolve)
-var pop2 = await istat.GetPopolazioneDaBelfioreAsync("F205");  // Milano
+// Da codice Belfiore (Italy.Core risolve automaticamente)
+var pop2 = await istat.GetPopolazioneDaBelfioreAsync("F205");
 ```
 
 ### Con ASP.NET Core e IHttpClientFactory
@@ -80,8 +78,8 @@ pop.Totale;       // 1.352.000
 pop.Maschi;       // 641.000
 pop.Femmine;      // 711.000
 
-// Da codice Belfiore (Italy.Core risolve il codice ISTAT automaticamente)
-var pop = await istat.GetPopolazioneDaBelfioreAsync("F205");
+// Da codice Belfiore
+var pop2 = await istat.GetPopolazioneDaBelfioreAsync("F205");
 ```
 
 Dataset ISTAT: `DCIS_POPRES1` — Popolazione residente al 1° gennaio.
@@ -92,15 +90,12 @@ Dataset ISTAT: `DCIS_POPRES1` — Popolazione residente al 1° gennaio.
 
 ```csharp
 var nm = await istat.GetNatalitaMortalitaAsync("03");  // Lombardia
-nm.CodiceRegioneISTAT;  // "03"
-nm.Anno;                // 2023
-nm.TassoNatalita;       // 6.8  (nati vivi per 1.000 abitanti)
-nm.TassoMortalita;      // 11.2 (morti per 1.000 abitanti)
+nm.Anno;            // 2023
+nm.TassoNatalita;   // 6.8  (nati vivi per 1.000 abitanti)
+nm.TassoMortalita;  // 11.2 (morti per 1.000 abitanti)
 ```
 
 Dataset ISTAT: `DCIS_NATALMORTA`.
-
-**Codici regione ISTAT:**
 
 | Codice | Regione | Codice | Regione |
 |---|---|---|---|
@@ -123,9 +118,9 @@ Dataset ISTAT: `DCIS_NATALMORTA`.
 ```csharp
 var inf = await istat.GetInflazioneAsync();
 inf.Periodo;     // "2026-02"
-inf.IndiceNIC;   // 1.2   (variazione % annua — per l'intera collettività)
-inf.IndiceFOI;   // 1.1   (per famiglie operai e impiegati — base scala mobile)
-inf.IndiceIPCA;  // 1.3   (armonizzato EU — comparabile con altri paesi)
+inf.IndiceNIC;   // 1.2   (variazione % annua — intera collettività)
+inf.IndiceFOI;   // 1.1   (famiglie operai e impiegati — base scala mobile)
+inf.IndiceIPCA;  // 1.3   (armonizzato EU — comparabile tra paesi)
 ```
 
 Dataset ISTAT: `DCSP_PREZZI` — aggiornato mensilmente.
@@ -133,8 +128,8 @@ Dataset ISTAT: `DCSP_PREZZI` — aggiornato mensilmente.
 | Indice | Uso tipico |
 |---|---|
 | **NIC** | Inflazione generale per tutti i consumatori |
-| **FOI** | Base per la scala mobile degli affitti e alcuni contratti |
-| **IPCA** | Standard europeo Eurostat, comparabile tra paesi EU |
+| **FOI** | Base per scala mobile affitti e contratti |
+| **IPCA** | Standard europeo Eurostat |
 
 ---
 
@@ -142,24 +137,19 @@ Dataset ISTAT: `DCSP_PREZZI` — aggiornato mensilmente.
 
 ```csharp
 var pil = await istat.GetPILRegioneAsync("03");  // Lombardia
-pil.CodiceRegioneISTAT;  // "03"
-pil.Anno;                // 2022  (i dati PIL hanno ~2 anni di ritardo)
-pil.PILProCapite;        // 38_400  (euro)
-pil.PILTotale;           // 412_000 (milioni di euro)
+pil.Anno;          // 2022  (dati PIL: ~2 anni di ritardo)
+pil.PILProCapite;  // 38.400  (euro)
+pil.PILTotale;     // 412.000 (milioni di euro)
 ```
 
 Dataset ISTAT: `DCSC_PILPROCAP`.
-
-> I dati PIL regionali sono disponibili con circa **2 anni di ritardo** rispetto all'anno corrente.
-> Il default del parametro `anno` è automaticamente impostato a `annoCorrente - 2`.
 
 ---
 
 ### Mercato del lavoro per provincia
 
 ```csharp
-var lav = await istat.GetMercatoLavoroAsync("MI");  // Milano
-lav.SiglaProvincia;      // "MI"
+var lav = await istat.GetMercatoLavoroAsync("MI");
 lav.Anno;                // 2023
 lav.TassoOccupazione;    // 68.4  (% occupati su pop. 15-64)
 lav.TassoDisoccupazione; // 4.2   (% disoccupati su forze lavoro)
@@ -173,11 +163,9 @@ Dataset ISTAT: `DCIS_OCUPATDIS`.
 ### Famiglie per comune
 
 ```csharp
-var fam = await istat.GetFamiglieAsync("015146");  // Milano
-fam.CodiceISTAT;      // "015146"
-fam.Anno;             // 2023
-fam.NumeroFamiglie;   // 698_000
-fam.ComponentoMedio;  // 1.94  (componenti medi per famiglia)
+var fam = await istat.GetFamiglieAsync("015146");
+fam.NumeroFamiglie;   // 698.000
+fam.ComponentoMedio;  // 1.94
 ```
 
 Dataset ISTAT: `DCIS_FAMIGLIE`.
@@ -193,71 +181,57 @@ try
 }
 catch (ISTATException ex)
 {
-    // API ISTAT irraggiungibile o errore HTTP
+    // Server ISTAT irraggiungibile, timeout (30s) o risposta non valida
     Console.WriteLine(ex.Message);
-    Console.WriteLine(ex.InnerException?.Message);
 }
 ```
 
-`ISTATException` wrappa `HttpRequestException` e viene lanciata in caso di:
-- Server ISTAT irraggiungibile
-- Timeout (default: 30 secondi)
-- Risposta HTTP non valida
-
 ---
 
-## Architettura
+## Struttura
 
 ```
 Italy.Core.ISTAT/
-├── ServiziISTAT.cs   # Client SDMX: 6 dataset, parsing JSON, gestione errori
-├── Domain.cs         # Model: PopolazioneComune, IndiciInflazione, PILRegione, ecc.
+├── ServiziISTAT.cs        # Client SDMX: 6 dataset, parsing JSON, gestione errori
+├── Domain.cs              # Modelli: PopolazioneComune, IndiciInflazione, PILRegione...
+├── Italy.Core.ISTAT.csproj
 └── README.md
 ```
-
-### Perché un pacchetto separato da Italy.Core?
-
-| | Italy.Core | Italy.Core.ISTAT |
-|---|---|---|
-| **Dati** | Embedded SQLite | Live via HTTP |
-| **Aggiornamento** | Con ogni release NuGet | Ogni chiamata API |
-| **Dipendenze** | Solo `Microsoft.Data.Sqlite` | `Microsoft.Extensions.Http` |
-| **Offline** | Funziona sempre | Richiede connessione |
-| **Latenza** | Zero (in-process) | ~200-500ms per chiamata |
 
 ---
 
 ## Compatibilità
 
-| Framework | Linguaggio | Note |
-|---|---|---|
-| `.NET 8.0` | C# 12 | Feature set completo |
-| `.NET Framework 4.8` | C# 7.3 | Sintassi compatibile, PolySharp backport |
+| Framework | Linguaggio |
+|---|---|
+| `.NET 8.0` | C# 12 |
+| `.NET Framework 4.8` | C# 7.3 |
 
 ---
 
 ## Dipendenze
 
-| Pacchetto | net8 | net48 | Scopo |
-|---|---|---|---|
-| `Italy.Core` | ≥1.0.0 | ≥1.0.0 | Risoluzione Belfiore → ISTAT, ServiziComuni |
-| `Microsoft.Extensions.Http` | 8.0.0 | 6.0.0 | HttpClient factory e gestione connessioni |
-| `System.Text.Json` | 8.0.5 | 6.0.10 | Parsing SDMX JSON |
-| `PolySharp` | — | 1.14.1 | Backport API moderne su net48 |
+| Pacchetto | net8 | net48 |
+|---|---|---|
+| `Italy.Core` | ≥1.0.0 | ≥1.0.0 |
+| `Microsoft.Extensions.Http` | 8.0.0 | 6.0.0 |
+| `System.Text.Json` | 8.0.5 | 6.0.10 |
+| `PolySharp` | — | 1.14.1 |
 
 ---
 
-## Ecosistema Italy.Core
+## Famiglia Italy.Core
 
-| Pacchetto | Descrizione |
-|---|---|
-| `Italy.Core` | Comuni, province, CF, P.IVA, IBAN, ATECO, banche — dati embedded |
-| `Italy.Automotive` | Targhe, RCA, revisioni, bollo, Fringe Benefit ACI |
-| **`Italy.Core.ISTAT`** | **Popolazione, inflazione, PIL, lavoro — dati live ISTAT** |
-| `Italy.Core.PA` | Catalogo IPA, SdI fatturazione B2G, PEC ufficiali — live IndicePA |
+| Pacchetto | Repository | Descrizione |
+|---|---|---|
+| `Italy.Core` | [GitHub](https://github.com/N0T-A-NUMB3R/Italy.Core) | Libreria base — comuni, CF, IBAN, ATECO, banche, farmacie, rifiuti |
+| **`Italy.Core.ISTAT`** | **questo repo** | **Statistiche live ISTAT — popolazione, inflazione, PIL, lavoro** |
+| `Italy.Core.PA` | [GitHub](https://github.com/N0T-A-NUMB3R/Italy.Core.PA) | Catalogo PA live — IndicePA, SdI B2G, PEC ufficiali |
 
 ---
 
 ## Licenza
 
 MIT — vedi [LICENSE](LICENSE).
+
+*Dati ISTAT distribuiti con licenza Creative Commons Attribution (CC BY).*
