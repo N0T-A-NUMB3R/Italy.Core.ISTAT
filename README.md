@@ -6,6 +6,9 @@
 
 > Spinoff di [Italy.Core](https://github.com/N0T-A-NUMB3R/Italy.Core) — statistiche ufficiali ISTAT in tempo reale.
 
+> ⚠️ Pacchetto non ancora pubblicato su NuGet.
+> Clona il repo e aggiungi il riferimento direttamente al progetto.
+
 ---
 
 ## Cos'è
